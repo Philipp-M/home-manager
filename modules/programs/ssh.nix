@@ -506,10 +506,13 @@ in
         message = "Forwarded paths cannot have ports.";
       }
     ];
+    warnings = mapAttrsToList
+      (n: v: "The SSH config match block `programs.ssh.matchBlocks.${n}` sets both of the host and match options.\nThe match option takes precedence.")
+      (filterAttrs (n: v: v.data.host != null && v.data.match != null) cfg.matchBlocks);
 
     home.packages = optional (cfg.package != null) cfg.package;
 
-    home.file.".ssh/config".text =
+    home.activation.copySshConfig =
       let
         sortedMatchBlocks = hm.dag.topoSort cfg.matchBlocks;
         sortedMatchBlocksStr = builtins.toJSON sortedMatchBlocks;
@@ -517,7 +520,7 @@ in
           if sortedMatchBlocks ? result
           then sortedMatchBlocks.result
           else abort "Dependency cycle in SSH match blocks: ${sortedMatchBlocksStr}";
-      in ''
+        cfgFile = pkgs.writeText "ssh-config" ''
       ${concatStringsSep "\n" (
         (mapAttrsToList (n: v: "${n} ${v}") cfg.extraOptionOverrides)
         ++ (optional (cfg.includes != [ ]) ''
@@ -539,9 +542,8 @@ in
 
         ${replaceStrings ["\n"] ["\n  "] cfg.extraConfig}
     '';
-
-    warnings = mapAttrsToList
-      (n: v: "The SSH config match block `programs.ssh.matchBlocks.${n}` sets both of the host and match options.\nThe match option takes precedence.")
-      (filterAttrs (n: v: v.data.host != null && v.data.match != null) cfg.matchBlocks);
+    in hm.dag.entryAfter ["writeBoundary"] ''
+      install -m600 -D ${cfgFile} $HOME/.ssh/config
+    '';
   };
 }
