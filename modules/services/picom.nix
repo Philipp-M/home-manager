@@ -139,7 +139,7 @@ in {
 
     home.packages = [ cfg.package ];
 
-    xdg.configFile."picom/picom.conf".text = configFile;
+    xdg.configFile."picom/picom.conf".source = configFile;
 
     systemd.user.services.picom = {
       Unit = {
