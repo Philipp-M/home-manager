@@ -24,8 +24,8 @@ in {
       example = literalExpression ''
         {
           theme = "base16";
-          lsp.display-messages = true;
           keys.normal = {
+            lsp.display-messages = true;
             space.space = "file_picker";
             space.w = ":w";
             space.q = ":q";
@@ -42,12 +42,16 @@ in {
     };
 
     languages = mkOption {
-      type = types.listOf tomlFormat.type;
-      default = [ ];
-      example = [{
-        name = "rust";
-        auto-format = false;
-      }];
+      type = tomlFormat.type;
+      default = { };
+      example = literalExpression ''
+        {
+          language = [{
+            name = "rust";
+            auto-format = false;
+          }];
+          # TODO grammars check if nixpkgs tree-sitter-libs are working here...
+      '';
       description = ''
         Language specific configuration at
         <filename>$XDG_CONFIG_HOME/helix/languages.toml</filename>.
@@ -136,9 +140,8 @@ in {
         "helix/config.toml" = mkIf (cfg.settings != { }) {
           source = tomlFormat.generate "helix-config" cfg.settings;
         };
-        "helix/languages.toml" = mkIf (cfg.languages != [ ]) {
-          source =
-            tomlFormat.generate "helix-config" { language = cfg.languages; };
+        "helix/languages.toml" = mkIf (cfg.languages != { }) {
+          source = tomlFormat.generate "helix-languages-config" cfg.languages;
         };
       };
 
